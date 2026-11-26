@@ -53,6 +53,7 @@ function ProjectsPageContent() {
   const [sortBy, setSortBy] = useState<'newest' | 'nearest'>('newest');
   const [openPanel, setOpenPanel] = useState<null | 'kategorija' | 'lokacija' | 'budzet' | 'rok'>(null);
   const [firmCategories, setFirmCategories] = useState<string[]>([]);
+  const [firmVerified, setFirmVerified] = useState(true);
   const [categoryWarningJob, setCategoryWarningJob] = useState<Job | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { user, role } = useAuth();
@@ -63,10 +64,11 @@ function ProjectsPageContent() {
     if (!user) return;
     const { data: firmData } = await supabase
       .from('firms')
-      .select('id')
+      .select('id, verified')
       .eq('owner_id', user.id)
       .single();
     if (!firmData) return;
+    setFirmVerified(!!firmData.verified);
     const { data: catData } = await supabase
       .from('firm_categories')
       .select('category_slug')
@@ -500,6 +502,7 @@ function ProjectsPageContent() {
                     onSendOffer={() => handleBidClick(job)}
                     expanded={expandedId === job.id}
                     onToggleExpand={handleToggleExpand}
+                    verified={firmVerified}
                   />
                 ))}
               </div>

@@ -12,6 +12,7 @@ import {
   Tag,
   Loader2,
   Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { categories } from '@/lib/data';
 import { plural } from '@/lib/plural';
@@ -68,6 +69,8 @@ interface ProjectListCardProps {
   expanded?: boolean;
   onToggleExpand?: (jobId: string, nextExpanded: boolean) => void;
   className?: string;
+  /** false = firma nije verificirana -> detalji zaključani */
+  verified?: boolean;
 }
 
 export default function ProjectListCard({
@@ -77,6 +80,7 @@ export default function ProjectListCard({
   expanded,
   onToggleExpand,
   className = '',
+  verified = true,
 }: ProjectListCardProps) {
   const router = useRouter();
   const { user, role, loading: authLoading } = useAuth();
@@ -252,6 +256,30 @@ export default function ProjectListCard({
       >
         <div className="min-h-0 overflow-hidden">
           <div className="border-t border-gray-100 dark:border-ink-800 bg-gray-50/70 dark:bg-ink-950/60">
+            {/* Verification wall - neovjereni firmi ne vide detalje */}
+            {isFirm && !verified && (
+              <div className="p-6 text-center">
+                <div className="w-14 h-14 rounded-full bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center mx-auto mb-4">
+                  <ShieldCheck className="w-7 h-7 text-amber-600" />
+                </div>
+                <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
+                  Verifikujte profil
+                </h4>
+                <p className="text-sm text-gray-600 dark:text-[#ffffff]/70 max-w-md mx-auto mb-4">
+                  Donesite ID broj svog obrta ili firme na provjeru. Nakon verifikacije dobijate pristup
+                  detaljima poslova, slanju ponuda i direktan kontakt sa klijentima.
+                </p>
+                <Link
+                  href="/dashboard/firma/profil/"
+                  className="inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-orange-dark text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                >
+                  Verifikuj profil (ID broj) <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            )}
+
+            {/* Detalji - samo za verificirane */}
+            {(!isFirm || verified) && (
             <div className="p-3 sm:p-5">
               {job.job_images && job.job_images.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-4">
@@ -359,6 +387,7 @@ export default function ProjectListCard({
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>
