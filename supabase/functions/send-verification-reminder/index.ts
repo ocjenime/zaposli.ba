@@ -15,10 +15,14 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: corsHeaders });
   }
 
-  // Auth check - service role only
+  // Auth check - service role ILI webhook secret
   const authHeader = req.headers.get("Authorization") || "";
+  const webhookHeader = req.headers.get("X-Webhook-Secret") || "";
+  const webhookSecret = Deno.env.get("WEBHOOK_SECRET") || "";
   const serviceRoleKey = Deno.env.get("SB_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!serviceRoleKey || !authHeader.includes(serviceRoleKey)) {
+  const validWebhook = webhookSecret && webhookHeader === webhookSecret;
+  const validServiceRole = serviceRoleKey && authHeader.includes(serviceRoleKey);
+  if (!validWebhook && !validServiceRole) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
   }
 
