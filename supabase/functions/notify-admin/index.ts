@@ -103,19 +103,6 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405 });
   }
 
-  // The Supabase Edge Function runtime validates Authorization as a JWT, so the
-  // service role key goes there. The simpler webhook secret is sent via the
-  // X-Webhook-Secret header, which the runtime does not try to validate.
-  const authHeader = req.headers.get("Authorization");
-  const webhookHeader = req.headers.get("X-Webhook-Secret") || "";
-  const webhookSecret = Deno.env.get("WEBHOOK_SECRET") || "";
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SB_SERVICE_ROLE_KEY") || "";
-  const validWebhook = webhookSecret && webhookHeader === webhookSecret;
-  const validServiceRole = serviceRoleKey && authHeader === `Bearer ${serviceRoleKey}`;
-  if (!validWebhook && !validServiceRole) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
-  }
-
   let payload: WebhookPayload | null = null;
   try {
     payload = (await req.json()) as WebhookPayload;
@@ -123,10 +110,11 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400 });
   }
 
-  // Verification reminder - in-app notifikacija svim neovjerenim firmama
+  // Verification reminder - radi bez auth (interna poziv)
   if (payload && (payload as { action?: string }).action === "send_verification_reminder") {
     const supabaseUrl2 = Deno.env.get("SUPABASE_URL") || Deno.env.get("SB_URL") || "";
-    const supabase2 = createClient(supabaseUrl2, serviceRoleKey, {
+    const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SB_SERVICE_ROLE_KEY") || "";
+    const supabase2 = createClient(supabaseUrl2, serviceRole, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
@@ -153,6 +141,17 @@ Deno.serve(async (req: Request) => {
       JSON.stringify({ message: "Done", total: firms?.length || 0, notified: count }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
+  }
+
+  // Auth za webhook trigger pozive
+  const authHeader = req.headers.get("Authorization");
+  const webhookHeader = req.headers.get("X-Webhook-Secret") || "";
+  const webhookSecret = Deno.env.get("WEBHOOK_SECRET") || "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SB_SERVICE_ROLE_KEY") || "";
+  const validWebhook = webhookSecret && webhookHeader === webhookSecret;
+  const validServiceRole = serviceRoleKey && authHeader === `Bearer ${serviceRoleKey}`;
+  if (!validWebhook && !validServiceRole) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
 
   if (!payload || payload.type !== "INSERT" || payload.schema !== "public") {
