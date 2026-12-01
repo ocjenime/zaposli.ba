@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400 });
   }
 
-  // Verification reminder - pošalji email svim neovjerenim firmama
+  // Verification reminder - in-app notifikacija svim neovjerenim firmama
   if (payload && (payload as { action?: string }).action === "send_verification_reminder") {
     const supabaseUrl2 = Deno.env.get("SUPABASE_URL") || Deno.env.get("SB_URL") || "";
     const supabase2 = createClient(supabaseUrl2, serviceRoleKey, {
@@ -132,61 +132,25 @@ Deno.serve(async (req: Request) => {
 
     const { data: firms } = await supabase2
       .from("firms")
-      .select("id, name, email, owner_id")
+      .select("id, name, owner_id")
       .eq("verified", false)
-      .or("registration_number.is.null,registration_number.eq.")
       .neq("slug", "test-%");
 
-    let sent = 0;
-    const results: { email: string; status: string }[] = [];
-
+    let count = 0;
     for (const firm of firms || []) {
-      if (!firm.email) continue;
-
-      if (firm.owner_id) {
-        await supabase2.from("notifications").insert({
-          user_id: firm.owner_id,
-          type: "system",
-          title: "Verifikacija profila obavezna",
-          message: "Donesite ID broj svog obrta ili firme na provjeru. Bez verifikacije ne možete slati ponude ni objavljivati oglase.",
-          read: false,
-        });
-      }
-
-      if (RESEND_API_KEY) {
-        try {
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${RESEND_API_KEY}`,
-            },
-            body: JSON.stringify({
-              from: FROM_EMAIL,
-              to: firm.email,
-              subject: "Verifikacija profila obavezna - Zaposli.ba",
-              html: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; color: #1f1f1f;">
-                <div style="margin-bottom: 24px;"><strong style="font-size: 20px; color: #f97316;">Zaposli.ba</strong></div>
-                <h1 style="font-size: 24px; font-weight: 700; margin: 0 0 16px;">Verifikacija profila je obavezna</h1>
-                <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px;">Poštovani/a ${firm.name || "firme"},</p>
-                <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px;">Kako bismo osigurali povjerenje na platformi, svaka firma i majstor mora dostaviti <strong>ID broj obrta ili firme</strong> na provjeru.</p>
-                <div style="background: #fef3c7; border: 1px solid #fde68a; border-radius: 12px; padding: 16px; margin: 24px 0;">
-                  <p style="margin: 0; color: #92400e; font-size: 14px; line-height: 1.5;">Do verifikacije ne možete slati ponude, objavljivati oglase ni komunicirati sa klijentima.</p>
-                </div>
-                <p style="font-size: 16px; line-height: 1.6; margin: 0 0 24px;"><strong>Kako verifikovati:</strong><br>1. Prijavite se na Zaposli.ba<br>2. Idite na Dashboard → Profil firme<br>3. Unesite ID broj obrta ili firme<br>4. Kliknite "Zatraži verifikaciju"</p>
-                <a href="${SITE_URL}/dashboard/firma/profil/" style="display: inline-block; background: #f97316; color: #fff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 600; font-size: 16px;">Verifikujte profil sada</a>
-              </div>`,
-            }),
-          });
-          if (res.ok) { sent++; results.push({ email: firm.email, status: "sent" }); }
-          else { results.push({ email: firm.email, status: "error" }); }
-        } catch { results.push({ email: firm.email, status: "error" }); }
-      }
+      if (!firm.owner_id) continue;
+      await supabase2.from("notifications").insert({
+        user_id: firm.owner_id,
+        type: "system",
+        title: "Verifikacija profila obavezna",
+        message: "Donesite ID broj svog obrta ili firme na provjeru. Bez verifikacije ne možete slati ponude ni objavljivati oglase. Idite na Dashboard → Profil firme.",
+        read: false,
+      });
+      count++;
     }
 
     return new Response(
-      JSON.stringify({ message: "Done", total: firms?.length || 0, sent, results }),
+      JSON.stringify({ message: "Done", total: firms?.length || 0, notified: count }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
   }
