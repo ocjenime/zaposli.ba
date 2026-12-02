@@ -99,8 +99,15 @@ async function sendAdminEmail(subject: string, html: string) {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+    }});
+  }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405 });
+    return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "Access-Control-Allow-Origin": "*" } });
   }
 
   let payload: WebhookPayload | null = null;
@@ -139,7 +146,7 @@ Deno.serve(async (req: Request) => {
 
     return new Response(
       JSON.stringify({ message: "Done", total: firms?.length || 0, notified: count }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }
     );
   }
 
