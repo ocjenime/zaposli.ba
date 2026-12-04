@@ -19,6 +19,8 @@ import {
   Check,
   KeyRound,
   Trash2,
+  Building2,
+  Send,
 } from 'lucide-react';
 
 interface ProfileRow {
@@ -48,6 +50,11 @@ export default function ClientProfilePage() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
+
+  const [jibNumber, setJibNumber] = useState('');
+  const [roleRequestSending, setRoleRequestSending] = useState(false);
+  const [roleRequestSuccess, setRoleRequestSuccess] = useState('');
+  const [roleRequestError, setRoleRequestError] = useState('');
 
   const loadProfile = useCallback(async () => {
     if (!user) return;
@@ -135,6 +142,71 @@ export default function ClientProfilePage() {
     setPasswordSuccess('Lozinka je uspješno promijenjena.');
     setNewPassword('');
     setConfirmPassword('');
+  }
+
+  async function handleRoleChangeRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    if (!jibNumber.trim() || jibNumber.trim().length < 8) {
+      setRoleRequestError('Unesite ispravan JIB broj firme (min 8 znakova).');
+      return;
+    }
+    setRoleRequestSending(true);
+    setRoleRequestError('');
+    setRoleRequestSuccess('');
+
+    try {
+      // In-app notifikacija adminu
+      const { data: admins } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('is_admin', true);
+      for (const admin of admins || []) {
+        await supabase.from('notifications').insert({
+          user_id: admin.id,
+          type: 'new_user',
+          title: 'Zahtjev za promjenu uloge',
+          message: `${profile?.full_name || user.email} želi promijeniti ulogu iz klijenta u firmu. JIB: ${jibNumber.trim()}. Email: ${user.email}`,
+          read: false,
+        });
+      }
+
+      // Email adminu
+      await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/notify-admin`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Webhook-Secret': 'zaposli-webhook-2024-secure-key',
+        },
+        body: JSON.stringify({
+          type: 'INSERT',
+          table: 'admin_requests',
+          schema: 'public',
+          record: {
+            id: crypto.randomUUID(),
+            firm_id: '',
+            type: 'role_change_request',
+            metadata: {
+              user_email: user.email,
+              user_name: profile?.full_name || '',
+              current_role: profile?.role || 'client',
+              requested_role: 'firm',
+              jib_number: jibNumber.trim(),
+            },
+            status: 'pending',
+            read: false,
+            created_at: new Date().toISOString(),
+          },
+        }),
+      });
+
+      setRoleRequestSuccess('Zahtjev je poslan administratoru. JIB broj će biti provjeren na companywall. Dobit ćete obavještenje kad bude odobren.');
+      setJibNumber('');
+    } catch {
+      setRoleRequestError('Došlo je do greške. Pokušajte ponovo ili kontaktirajte info@zaposli.ba.');
+    } finally {
+      setRoleRequestSending(false);
+    }
   }
 
   async function handleDeleteAccount() {
@@ -301,6 +373,47 @@ export default function ClientProfilePage() {
                   {changingPassword ? 'Promjena...' : 'Promijeni lozinku'}
                 </button>
               </div>
+            </form>
+          </div>
+
+          {/* Role change request */}
+          <div id="role-change" className="bg-white rounded-2xl border border-gray-100 shadow-card p-6 md:p-8 mb-6 scroll-mt-24">
+            <h2 className="text-lg font-semibold text-gray-900 mb-2 flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-brand-orange" /> Promijeni ulogu u firmu
+            </h2>
+            <p className="text-sm text-steel mb-4">
+              Ako ste se registrovali kao klijent ali ste zapravo firma ili majstor, ovdje možete zatražiti promjenu uloge.
+              Unesite JIB broj vaše firme - administrator će ga provjeriti na companywall prije nego što odobri promjenu.
+            </p>
+            {roleRequestSuccess && (
+              <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 rounded-xl px-4 py-3 mb-4">
+                <Check className="w-4 h-4 shrink-0" />
+                {roleRequestSuccess}
+              </div>
+            )}
+            {roleRequestError && (
+              <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 mb-4">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                {roleRequestError}
+              </div>
+            )}
+            <form onSubmit={handleRoleChangeRequest} className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                value={jibNumber}
+                onChange={(e) => setJibNumber(e.target.value)}
+                placeholder="JIB broj firme (npr. 4200000000000)"
+                maxLength={20}
+                className="flex-1 bg-cloud border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-steel focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange outline-none"
+              />
+              <button
+                type="submit"
+                disabled={roleRequestSending}
+                className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-brand-orange to-brand-orange-dark text-[#ffffff] px-6 py-3 rounded-xl text-sm font-semibold hover:shadow-lg hover:shadow-brand-orange/25 transition-all disabled:opacity-50"
+              >
+                {roleRequestSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {roleRequestSending ? 'Šaljem...' : 'Zatraži promjenu'}
+              </button>
             </form>
           </div>
 

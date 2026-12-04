@@ -170,6 +170,61 @@ export default function FirmProfileEditorPage() {
     loadFirm();
   }, [authLoading, user, role, router, loadFirm]);
 
+  // Auto-save draft u localStorage - tekst se ne gubi kad korisnik izađe
+  const DRAFT_KEY = 'zaposli-firm-profil-draft';
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (loading) return;
+    // Obriši draft nakon uspješnog učitavanja podataka iz baze
+    // (draft se čuva samo dok korisnik uređuje a nije spremio)
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Obriši ako je stariji od 24h
+        if (parsed.savedAt && Date.now() - new Date(parsed.savedAt).getTime() > 24 * 60 * 60 * 1000) {
+          localStorage.removeItem(DRAFT_KEY);
+        }
+      }
+    } catch { /* ignore */ }
+  }, [loading]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          name, description, city, phone, email, registrationNumber, foundedAt,
+          selectedCategories, savedAt: new Date().toISOString(),
+        }));
+      } catch { /* ignore */ }
+    }, 500);
+    return () => {
+      if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    };
+  }, [loading, name, description, city, phone, email, registrationNumber, foundedAt, selectedCategories]);
+
+  // Učitaj draft ako postoji i ako je noviji od baze
+  useEffect(() => {
+    if (loading) return;
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.savedAt && Date.now() - new Date(parsed.savedAt).getTime() < 24 * 60 * 60 * 1000) {
+          // Samo popuni prazna polja - ne prepisuj postojeće podatke iz baze
+          if (!description && parsed.description) setDescription(parsed.description);
+          if (!city && parsed.city) setCity(parsed.city);
+          if (!phone && parsed.phone) setPhone(parsed.phone);
+          if (!registrationNumber && parsed.registrationNumber) setRegistrationNumber(parsed.registrationNumber);
+        }
+      }
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] || null;
     setError('');

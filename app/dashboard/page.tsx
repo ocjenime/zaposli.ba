@@ -398,17 +398,24 @@ function DashboardPageContent() {
             <ClientRecentBids bids={bids} />
           </div>
 
-          {/* Mobile settings view */}
+          {/* Mobile settings view - direktno na profil */}
           {activeTab === 'settings' && (
             <div className="md:hidden space-y-4 mb-6">
               <h2 className="text-xl font-bold text-gray-900">Postavke</h2>
-              <div className="bg-white dark:bg-ink-900 rounded-2xl border border-gray-100 dark:border-ink-800 p-4 shadow-sm">
-                <p className="text-sm text-steel">Postavke računa dostupne su na stranici profila.</p>
+              <div className="bg-white dark:bg-ink-900 rounded-2xl border border-gray-100 dark:border-ink-800 p-4 shadow-sm space-y-3">
                 <Link
                   href="/dashboard/profil/"
-                  className="inline-flex items-center gap-1 mt-2 text-sm font-semibold text-brand-orange hover:underline"
+                  className="flex items-center justify-between w-full px-3 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-ink-800 transition-colors"
                 >
-                  Idi na profil <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">Uredi profil</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400" />
+                </Link>
+                <Link
+                  href="/dashboard/profil/#role-change"
+                  className="flex items-center justify-between w-full px-3 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-ink-800 transition-colors"
+                >
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">Promijeni ulogu (klijent → firma)</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400" />
                 </Link>
               </div>
             </div>
