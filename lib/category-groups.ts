@@ -1,95 +1,107 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  Hammer, Wrench, Home, Car, PaintRoller, Zap, Droplet, Leaf, Briefcase, LayoutGrid,
+  Hammer, Wrench, Home, Car, PaintRoller, Zap, Droplet, Leaf,
+  Briefcase, LayoutGrid, Ruler, Layers, Armchair, DoorOpen,
 } from 'lucide-react';
 import { getCategory, type Category } from './categories';
 
 /**
- * Kanoničnih 10 grupa kategorija - isti nazivi, ikonice i sastav na
- * homepage baru, /kategorije/ listi i objavi-posao koracima (single source).
+ * 12 grupa kategorija po daibau.ba modelu.
  *
  * Slugovi kategorija se NIKAD ne mijenjaju: firme, poslovi i SEO stranice
  * vezuju slugove, pa su sve postojeće potkategorije samo svrstane - nijedna
  * nije obrisana niti preimenovana.
  */
 export interface CategoryGroup {
-  /** stabilni slug grupe za anchore (npr. /kategorije/#grupa-gradevina) */
   slug: string;
   title: string;
   sub: string;
   Icon: LucideIcon;
-  /** slugovi potkategorija koje pripadaju grupi */
   slugs: string[];
 }
 
 export const CATEGORY_GROUPS: CategoryGroup[] = [
   {
-    slug: 'gradevina',
-    title: 'Građevina',
-    sub: 'Fasade, zidanje, adaptacije...',
+    slug: 'arhitektura',
+    title: 'Arhitektura',
+    sub: 'Projektovanje, dizajn, statika...',
+    Icon: Ruler,
+    slugs: ['projektovanje-i-arhitektura', 'dizajn-enterijera', 'dizajn-eksterijera', 'statika-i-nadzor', 'energetska-obnova'],
+  },
+  {
+    slug: 'izgradnja',
+    title: 'Izgradnja',
+    sub: 'Zidanje, beton, iskopi...',
     Icon: Hammer,
-    slugs: ['gradjevinarstvo', 'zidarski-radovi', 'tesarski-radovi', 'betoniranje-i-armatura', 'zemljani-radovi', 'rusenje', 'krovopokrivanje', 'limarski-radovi', 'izolacija', 'hidroizolacija'],
+    slugs: ['gradjevinarstvo', 'zidarski-radovi', 'tesarski-radovi', 'betoniranje-i-armatura', 'zemljani-radovi', 'rusenje'],
   },
   {
-    slug: 'popravke-montaza',
-    title: 'Popravke i montaža',
-    sub: 'Montaža, popravke, instalacije...',
-    Icon: Wrench,
-    slugs: ['stolarija', 'varilac', 'servis-aparata', 'sigurnost'],
-  },
-  {
-    slug: 'dom-odrzavanje',
-    title: 'Dom i održavanje',
-    sub: 'Čišćenje, vrt, održavanje...',
+    slug: 'krov',
+    title: 'Krov',
+    sub: 'Pokrivanje, limarija, hidroizolacija...',
     Icon: Home,
-    slugs: ['ciscenje', 'pranje-fasada-i-krovova', 'dimnjacar', 'odrzavanje-zgrada'],
+    slugs: ['krovopokrivanje', 'limarski-radovi', 'hidroizolacija'],
   },
   {
-    slug: 'auto-transport',
-    title: 'Auto i transport',
-    sub: 'Prijevoz, selidbe, automehanika...',
-    Icon: Car,
-    slugs: ['auto-usluge', 'selidbe'],
+    slug: 'prozori-vrata',
+    title: 'Prozori i vrata',
+    sub: 'PVC, drvena, staklo, bravarija...',
+    Icon: DoorOpen,
+    slugs: ['staklar', 'sigurnost'],
   },
   {
-    slug: 'adaptacije-uredenje',
-    title: 'Adaptacije i uređenje',
-    sub: 'Moleraj, keramika, podovi...',
-    Icon: PaintRoller,
-    slugs: ['molerski-radovi', 'masinsko-nabacivanje', 'gipsarski-radovi', 'zavrsni-radovi', 'tapetarski-radovi', 'keramicarski-radovi', 'podovi', 'tlakovi-estrih', 'staklar', 'kamen-i-poplocavanje', 'adaptacije', 'kupatila-kljuc-u-ruke', 'kuhinje-po-mjeri'],
-  },
-  {
-    slug: 'elektricne-instalacije',
-    title: 'Električne instalacije',
-    sub: 'Električari, rasvjeta, smart home...',
+    slug: 'instalacije',
+    title: 'Instalacije',
+    sub: 'Električar, voda, grijanje, klima...',
     Icon: Zap,
-    slugs: ['elektroinstalacije', 'tehnologija'],
+    slugs: ['vodoinstalacije', 'elektroinstalacije', 'grijanje-i-hladjenje', 'plinske-instalacije', 'solarne-instalacije', 'kamin-i-peci', 'servis-aparata', 'tehnologija'],
   },
   {
-    slug: 'voda-grijanje',
-    title: 'Voda i grijanje',
-    sub: 'Vodoinstalacije, grijanje, klima...',
-    Icon: Droplet,
-    slugs: ['vodoinstalacije', 'grijanje-i-hladjenje', 'plinske-instalacije', 'solarne-instalacije', 'kamin-i-peci'],
+    slug: 'moleraj-fasade',
+    title: 'Moleraj i fasade',
+    sub: 'Farbanje, gips, tapete, izolacija...',
+    Icon: PaintRoller,
+    slugs: ['molerski-radovi', 'masinsko-nabacivanje', 'gipsarski-radovi', 'zavrsni-radovi', 'tapetarski-radovi', 'izolacija'],
   },
   {
-    slug: 'vrt-okucnica',
-    title: 'Vrt i okućnica',
-    sub: 'Košenje, sadnja, uređenje vrta...',
+    slug: 'podovi-keramika',
+    title: 'Podovi i keramika',
+    sub: 'Pločice, parket, estrih, kamen...',
+    Icon: Layers,
+    slugs: ['podovi', 'keramicarski-radovi', 'kamen-i-poplocavanje', 'tlakovi-estrih'],
+  },
+  {
+    slug: 'namjestaj-interijer',
+    title: 'Namještaj i interijer',
+    sub: 'Stolarija, kuhinje, kupatila...',
+    Icon: Armchair,
+    slugs: ['stolarija', 'kuhinje-po-mjeri', 'kupatila-kljuc-u-ruke', 'adaptacije'],
+  },
+  {
+    slug: 'vrt-okolina',
+    title: 'Vrt i okolina',
+    sub: 'Bašta, ograde, bazeni, terase...',
     Icon: Leaf,
     slugs: ['vrtlarstvo', 'pergole-nadstresnice-tende', 'bazeni-i-fontane', 'poplocavanje-dvorista-i-terasa', 'rusenje-stabala-drvoreda', 'ograde'],
   },
   {
-    slug: 'poslovne-usluge',
-    title: 'Poslovne usluge',
-    sub: 'IT, marketing, dizajn...',
+    slug: 'odrzavanje-selidbe',
+    title: 'Održavanje i selidbe',
+    sub: 'Čišćenje, dimnjak, prevoz, popravke...',
+    Icon: Wrench,
+    slugs: ['ciscenje', 'pranje-fasada-i-krovova', 'dimnjacar', 'odrzavanje-zgrada', 'selidbe', 'auto-usluge'],
+  },
+  {
+    slug: 'konstrukcije-metal',
+    title: 'Konstrukcije i metal',
+    sub: 'Zavarivanje, metalne konstrukcije...',
     Icon: Briefcase,
-    slugs: ['projektovanje-i-arhitektura', 'dizajn-enterijera', 'dizajn-eksterijera', 'statika-i-nadzor', 'energetska-obnova'],
+    slugs: ['varilac'],
   },
   {
     slug: 'ostalo',
     title: 'Ostalo',
-    sub: 'Ostale usluge...',
+    sub: 'Hitne intervencije, tekstil, usluge...',
     Icon: LayoutGrid,
     slugs: ['ostale-usluge', 'hitne-intervencije', 'krojenje-sivenje', 'tekstilne-usluge'],
   },
