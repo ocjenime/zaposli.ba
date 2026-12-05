@@ -245,8 +245,8 @@ export default function FirmProfileEditorPage() {
         type: file.type as 'image/jpeg' | 'image/png' | 'image/webp',
       });
 
-      if (compressedBlob.size > 2 * 1024 * 1024) {
-        setError('Logotip je i nakon kompresije prevelik. Probajte manju sliku.');
+      if (compressedBlob.size > 5 * 1024 * 1024) {
+        setError('Logotip je i nakon kompresije prevelik (max 5MB). Probajte manju sliku.');
         setUploadingLogo(false);
         return;
       }
@@ -690,7 +690,7 @@ export default function FirmProfileEditorPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-900 mb-2">Logotip</label>
                   {subscription?.plans && subscription.plans.price_monthly > 0 ? (
-                    <p className="text-xs text-steel mb-3">Maksimalno 2MB, formati: JPG, PNG, WEBP.</p>
+                    <p className="text-xs text-steel mb-3">Maksimalno 5MB, formati: JPG, JPEG, PNG.</p>
                   ) : (
                     <p className="text-xs text-steel mb-3">Logotip je dostupan u paketima Start, Pro i Premium.</p>
                   )}
@@ -719,35 +719,24 @@ export default function FirmProfileEditorPage() {
                     )}
                   </div>
                   <div className="mt-3">
-                    {subscription?.plans && subscription.plans.price_monthly > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={uploadingLogo}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-cloud border border-gray-200 border-dashed rounded-xl text-sm text-steel hover:text-gray-900 hover:border-brand-orange transition-colors disabled:opacity-50"
-                      >
-                        <Upload className="w-4 h-4" />
-                        {logoPreview ? 'Promijeni logotip' : 'Dodaj logotip'}
-                      </button>
-                    ) : (
-                      <Link
-                        href="/dashboard/firma/pretplata/"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-orange hover:bg-brand-orange-dark transition-colors shadow-lg shadow-brand-orange/20"
-                      >
-                        Nadogradite paket za logotip
-                      </Link>
-                    )}
-                  </div>
-                  {subscription?.plans && subscription.plans.price_monthly > 0 && (
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleLogoChange}
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingLogo}
-                      className="hidden"
-                    />
-                  )}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-cloud border border-gray-200 border-dashed rounded-xl text-sm text-steel hover:text-gray-900 hover:border-brand-orange transition-colors disabled:opacity-50"
+                    >
+                      <Upload className="w-4 h-4" />
+                      {logoPreview ? 'Promijeni logotip' : 'Dodaj logotip'}
+                    </button>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleLogoChange}
+                    disabled={uploadingLogo}
+                    className="hidden"
+                  />
                 </div>
 
                 <div>
